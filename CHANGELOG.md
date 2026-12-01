@@ -4,6 +4,10 @@ Notable changes to this role. The format follows [Keep a Changelog](https://keep
 
 ## Unreleased
 
+### Added
+
+- `previous` as a version: the second-newest version in each repository, with its newest release, for rollbacks and for testing an upgrade from the version before. A repository with one version stops the role and says so.
+
 ## 1.0.0 - 2026-11-12
 
 ### Added

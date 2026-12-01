@@ -15,8 +15,9 @@ rpm_repo_download_repositories:
 rpm_repo_download_packages:
   - mdatp
 
-# latest, or an exact version (101.25092.0005), version-release (101.25092.0005-1) or
-# epoch:version-release. A dictionary of package name to version sets it per package.
+# latest, previous (the second-newest version in each repository), or an exact version
+# (101.25092.0005), version-release (101.25092.0005-1) or epoch:version-release. A dictionary of
+# package name to version sets it per package.
 rpm_repo_download_version: latest
 
 # Architectures to accept. Add noarch for packages built without one.

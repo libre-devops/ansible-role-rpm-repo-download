@@ -49,7 +49,8 @@ options:
     required: true
   version:
     description:
-      - C(latest), or an exact C(version), C(version-release) or C(epoch:version-release).
+      - C(latest), C(previous) (the second-newest version, worked out per repository), or an
+        exact C(version), C(version-release) or C(epoch:version-release).
       - A dictionary of package name to version sets it per package. Packages missing from
         the dictionary get C(latest).
     type: raw
@@ -388,6 +389,26 @@ def version_for(name, version):
     return str(version)
 
 
+def previous_version(candidates, name, where=""):
+    """The candidates of the second-newest epoch and version, every release and architecture.
+
+    Releases of one version count as that version, so 1.10-2 does not make 1.10-1 the previous
+    version: the previous version of 1.9, 1.10-1 and 1.10-2 is 1.9.
+    """
+    versions = []
+    for package in sorted(candidates, key=_evr_key, reverse=True):
+        epoch_version = (package["epoch"], package["version"], "")
+        if not versions or compare_evr(versions[-1], epoch_version) != 0:
+            versions.append(epoch_version)
+    if len(versions) < 2:
+        epoch, only = versions[0][0], versions[0][1]
+        if epoch not in ("", "0", None):
+            only = "%s:%s" % (epoch, only)
+        raise RepoError("%s has no previous version in %s: the only version there is %s" % (name, where, only))
+    previous = versions[1]
+    return [p for p in candidates if compare_evr((p["epoch"], p["version"], ""), previous) == 0]
+
+
 def select_packages(packages, names, arches, version, where=""):
     """Pick one package per name and architecture: the newest, or the newest matching version."""
     selected = []
@@ -396,7 +417,9 @@ def select_packages(packages, names, arches, version, where=""):
         if not candidates:
             raise RepoError("no package named %s for %s in %s" % (name, ", ".join(arches), where))
         wanted = version_for(name, version)
-        if wanted != "latest":
+        if wanted == "previous":
+            candidates = previous_version(candidates, name, where)
+        elif wanted != "latest":
             request = parse_version_request(wanted)
             matching = [p for p in candidates if matches_request(p, request)]
             if not matching:

@@ -31,3 +31,19 @@
     rpm_repo_download_manifest: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/downloads/exact.json"
   roles:
     - role: libre_devops.rpm_repo_download
+
+- name: The previous version, from the same repository as a latest download
+  hosts: all
+  gather_facts: false
+  vars:
+    rpm_repo_download_repositories:
+      - path: rhel/9/prod
+        label: rhel9
+    rpm_repo_download_packages:
+      - aadsshlogin-selinux
+    rpm_repo_download_arches: [x86_64, noarch]
+    rpm_repo_download_version: previous
+    rpm_repo_download_dest: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/downloads/previous"
+    rpm_repo_download_manifest: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/downloads/previous.json"
+  roles:
+    - role: libre_devops.rpm_repo_download

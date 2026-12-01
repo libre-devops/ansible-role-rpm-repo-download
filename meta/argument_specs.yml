@@ -40,7 +40,8 @@ argument_specs:
         default: [mdatp]
       rpm_repo_download_version:
         description:
-          - latest, or an exact version, version-release or epoch:version-release.
+          - latest, previous (the second-newest version in each repository), or an exact version,
+            version-release or epoch:version-release.
           - A dictionary of package name to version sets it per package. Packages missing from
             the dictionary get latest.
         type: raw

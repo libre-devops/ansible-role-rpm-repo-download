@@ -126,6 +126,50 @@ def test_one_package_per_architecture(rrq):
     assert sorted(p["arch"] for p in selected) == ["aarch64", "x86_64"]
 
 
+def test_previous_is_the_second_newest_version_with_its_newest_release(rrq):
+    packages = [_pkg("tool", "1.9"), _pkg("tool", "1.10"), _pkg("tool", "1.10", release="2"),
+                _pkg("tool", "1.11"), _pkg("tool", "1.9", release="3")]
+    selected = rrq.select_packages(packages, ["tool"], ["x86_64"], "previous")
+    assert [(p["version"], p["release"]) for p in selected] == [("1.10", "2")]
+
+
+def test_previous_follows_rpm_ordering_not_text(rrq):
+    packages = [_pkg("mdatp", "101.98.89"), _pkg("mdatp", "101.26091.0004"), _pkg("mdatp", "101.26101.0000")]
+    selected = rrq.select_packages(packages, ["mdatp"], ["x86_64"], "previous")
+    assert [p["version"] for p in selected] == ["101.26091.0004"]
+
+
+def test_previous_counts_epochs(rrq):
+    # Epoch 1 of 0.1 is the newest, so 1.10 (epoch 0) is the previous version.
+    selected = rrq.select_packages(PACKAGES, ["tool"], ["x86_64"], "previous")
+    assert [(p["epoch"], p["version"], p["release"]) for p in selected] == [("0", "1.10", "2")]
+
+
+def test_previous_ignores_releases_and_zero_padding_of_one_version(rrq):
+    packages = [_pkg("tool", "10.0001"), _pkg("tool", "10.1", release="2"), _pkg("tool", "9.0")]
+    selected = rrq.select_packages(packages, ["tool"], ["x86_64"], "previous")
+    assert [p["version"] for p in selected] == ["9.0"]
+
+
+def test_previous_per_architecture(rrq):
+    packages = [_pkg("tool", "1.0"), _pkg("tool", "1.0", arch="aarch64"), _pkg("tool", "2.0"),
+                _pkg("tool", "2.0", arch="aarch64")]
+    selected = rrq.select_packages(packages, ["tool"], ["x86_64", "aarch64"], "previous")
+    assert sorted((p["arch"], p["version"]) for p in selected) == [("aarch64", "1.0"), ("x86_64", "1.0")]
+
+
+def test_previous_per_package(rrq):
+    packages = [_pkg("tool", "1.0"), _pkg("tool", "2.0"), _pkg("other", "3.0", arch="noarch")]
+    selected = rrq.select_packages(packages, ["tool", "other"], ["x86_64", "noarch"], {"tool": "previous"})
+    assert [(p["name"], p["version"]) for p in selected] == [("tool", "1.0"), ("other", "3.0")]
+
+
+def test_previous_needs_two_versions(rrq):
+    packages = [_pkg("tool", "1.0"), _pkg("tool", "1.0", release="2")]
+    with pytest.raises(rrq.RepoError, match=r"tool has no previous version in here: the only version there is 1\.0$"):
+        rrq.select_packages(packages, ["tool"], ["x86_64"], "previous", where="here")
+
+
 def test_noarch_needs_asking_for(rrq):
     with pytest.raises(rrq.RepoError, match="no package named other"):
         rrq.select_packages(PACKAGES, ["other"], ["x86_64"], "latest")

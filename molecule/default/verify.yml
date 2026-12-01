@@ -9,6 +9,7 @@
       ansible.builtin.set_fact:
         latest: "{{ lookup('ansible.builtin.file', downloads ~ '/latest.json') | from_json }}"
         exact: "{{ lookup('ansible.builtin.file', downloads ~ '/exact.json') | from_json }}"
+        previous: "{{ lookup('ansible.builtin.file', downloads ~ '/previous.json') | from_json }}"
 
     - name: Check each repository was verified with the right Microsoft key
       ansible.builtin.assert:
@@ -29,12 +30,26 @@
           - exact.packages[0].label == 'rhel-9-prod'
         quiet: true
 
+    - name: Check previous is older than the latest version of the same package
+      vars:
+        __verify_latest: >-
+          {{ latest.packages | selectattr('label', 'equalto', 'rhel9')
+             | selectattr('name', 'equalto', 'aadsshlogin-selinux') | first }}
+      ansible.builtin.assert:
+        that:
+          - previous.packages | length == 1
+          - previous.packages[0].name == 'aadsshlogin-selinux'
+          - previous.packages[0].version != __verify_latest.version
+          - previous.packages[0].version is ansible.builtin.version(__verify_latest.version, '<')
+        fail_msg: "previous {{ previous.packages[0].evr | default('none') }}, latest {{ __verify_latest.evr }}"
+        quiet: true
+
     - name: Read each download's checksum
       ansible.builtin.stat:
         path: "{{ item.path }}"
         checksum_algorithm: sha256
       register: __verify_files
-      loop: "{{ latest.packages + exact.packages }}"
+      loop: "{{ latest.packages + exact.packages + previous.packages }}"
       loop_control:
         label: "{{ item.label }}/{{ item.filename }}"
 

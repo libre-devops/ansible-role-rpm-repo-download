@@ -116,7 +116,7 @@ Every variable is validated against [`meta/argument_specs.yml`](./meta/argument_
 | `rpm_repo_download_base_url` | `https://packages.microsoft.com` | Base URL the repository paths are relative to. |
 | `rpm_repo_download_repositories` | `[{path: rhel/9/prod}]` | The repositories to download from. Each has a `path`, and optionally a `label` (the download subdirectory) and a `base_url` of its own. The label defaults to the path with slashes as hyphens (`rhel-9-prod`). Labels must differ. |
 | `rpm_repo_download_packages` | `[mdatp]` | Package names to download from every repository. Each must exist in every repository. |
-| `rpm_repo_download_version` | `latest` | `latest`, an exact version, `version-release` or `epoch:version-release`, or a dictionary of package name to one of those. See [Choosing versions](#choosing-versions). |
+| `rpm_repo_download_version` | `latest` | `latest`, `previous`, an exact version, `version-release` or `epoch:version-release`, or a dictionary of package name to one of those. See [Choosing versions](#choosing-versions). |
 | `rpm_repo_download_arches` | `[x86_64]` | Architectures to accept. Add `noarch` for packages built without one. One file per package and architecture found. |
 | `rpm_repo_download_dest` | `{{ playbook_dir }}/downloads` | Directory for the downloads, on the host the role runs on. Each repository gets a subdirectory named after its label. |
 | `rpm_repo_download_gpg_keys` | Microsoft's two keys | Keys trusted to sign the metadata: a list of `file` (read on the control node, from this role's `files/` first) and `fingerprint`. See [Keys and other repositories](#keys-and-other-repositories). |
@@ -138,6 +138,7 @@ Every variable is validated against [`meta/argument_specs.yml`](./meta/argument_
 | Value | Picks |
 |---|---|
 | `latest` | The newest version, by RPM's ordering. |
+| `previous` | The second-newest version, with its newest release: for a rollback, or to test an upgrade from the version before. Releases of one version count as that version. Worked out in each repository on its own, so two repositories can give different versions. |
 | `101.25092.0005` | That version, with its newest release. |
 | `101.25092.0005-1` | That version and release. |
 | `1:2.4.0-3.el9` | That epoch, version and release. |
